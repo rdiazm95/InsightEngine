@@ -2,7 +2,7 @@
 
 **InsightEngine** es un agente conversacional avanzado construido con Rasa, capaz de responder preguntas complejas y mantener el contexto de la conversación. Utiliza una arquitectura moderna de "Agentes que usan Herramientas" para realizar búsquedas en la web en tiempo real y sintetizar la información con un Gran Modelo de Lenguaje (LLM).
 
-![Project Demo GIF](https://i.imgur.com/9WEyE0d.gif) 
+![Project Demo GIF](https://i.imgur.com/9WEyE0d.gif)
 
 ---
 
@@ -35,13 +35,14 @@ Este proyecto va más allá de un chatbot tradicional. InsightEngine funciona co
 * **API de Búsqueda:** Tavily AI API
 * **Lenguaje:** Python 3.10
 * **Frontend:** HTML, CSS, JavaScript (sin frameworks)
+* **Reverse Proxy:** NGINX
 * **Librerías Principales:** `rasa-sdk`, `groq`, `tavily-python`
 
 ---
 
 ## 🚀 Instalación y Uso
 
-Sigue estos pasos para ejecutar el proyecto en tu máquina local.
+Sigue estos pasos para ejecutar el proyecto localmente.
 
 #### 1. Prerrequisitos
 * Tener Python 3.10 instalado.
@@ -74,14 +75,43 @@ Sigue estos pasos para ejecutar el proyecto en tu máquina local.
         tavily_api_key: "TU_CLAVE_DE_TAVILY"
         ```
 
-5.  **Entrena el modelo de Rasa:**
+5.  **(Importante) Descargar y Configurar NGINX:**
+    * Este paso es necesario para solucionar problemas de comunicación (CORS) entre la interfaz y el servidor de Rasa en algunos entornos locales.
+    * Descarga NGINX para Windows desde [nginx.org](https://nginx.org/en/download.html) y descomprímelo (ej: en `C:\nginx`).
+    * Reemplaza el contenido del archivo `conf/nginx.conf` con lo siguiente:
+        ```nginx
+        worker_processes  1;
+        events {
+            worker_connections  1024;
+        }
+        http {
+            server {
+                listen 8888;
+
+                location /webhooks/rest/webhook {
+                    add_header 'Access-Control-Allow-Origin' 'http://localhost:8080' always;
+                    add_header 'Access-Control-Allow-Methods' 'GET, POST, OPTIONS';
+                    add_header 'Access-Control-Allow-Headers' 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range';
+
+                    if ($request_method = 'OPTIONS') {
+                       return 204;
+                    }
+
+                    proxy_pass http://localhost:5005;
+                }
+            }
+        }
+        ```
+    * **Nota:** Asegúrate de que tu `index.html` apunte al puerto `8888` en la llamada `fetch`.
+
+6.  **Entrena el modelo de Rasa:**
     ```bash
     rasa train
     ```
 
 #### 3. Ejecución
 
-Para que el bot funcione, necesitas ejecutar **3 servidores** en **3 terminales distintas**:
+Para que el bot funcione, necesitas ejecutar **4 procesos** en **4 terminales distintas**:
 
 * **Terminal 1 (Servidor de Acciones):**
     ```bash
@@ -89,22 +119,28 @@ Para que el bot funcione, necesitas ejecutar **3 servidores** en **3 terminales 
     ```
 * **Terminal 2 (Servidor Principal de Rasa):**
     ```bash
-    rasa run --enable-api
+    rasa run
     ```
 * **Terminal 3 (Servidor Web para la Interfaz):**
     ```bash
     python -m http.server 8080
     ```
+* **Terminal 4 (Servidor NGINX):**
+    ```bash
+    cd C:\nginx
+    start nginx
+    ```
 
-Una vez que los tres servidores estén en marcha, abre tu navegador y ve a **`http://localhost:8080`**.
+Una vez que los cuatro servidores estén en marcha, abre tu navegador y ve a **`http://localhost:8080`**.
 
 ---
 
 ## 🔧 Arquitectura del Flujo de Datos
 
 1.  El **Usuario** interactúa con la **Interfaz Web** (`http://localhost:8080`).
-2.  El JavaScript envía la petición al **Servidor Principal de Rasa** (`http://localhost:5005`).
-3.  Rasa NLU procesa el texto. Si la intención es `hacer_pregunta`, Rasa Core activa la acción `action_investigar_tema`.
-4.  El Servidor de Rasa llama al **Servidor de Acciones** (`http://localhost:5055`).
-5.  El código en `actions.py` se ejecuta, llamando a las **APIs externas** (Tavily y Groq).
-6.  La respuesta generada por la IA vuelve por el mismo camino hasta la Interfaz Web.
+2.  El JavaScript envía la petición al **Servidor NGINX** (`http://localhost:8888`).
+3.  NGINX añade las cabeceras de CORS y reenvía la petición al **Servidor Principal de Rasa** (`http://localhost:5005`).
+4.  Rasa NLU procesa el texto. Si la intención es `hacer_pregunta`, Rasa Core activa la acción `action_investigar_tema`.
+5.  El Servidor de Rasa llama al **Servidor de Acciones** (`http://localhost:5055`).
+6.  El código en `actions.py` se ejecuta, llamando a las **APIs externas** (Tavily y Groq).
+7.  La respuesta generada por la IA vuelve por el mismo camino hasta la Interfaz Web.
