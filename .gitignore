@@ -1,0 +1,21 @@
+# Entorno virtual de Python
+.venv/
+venv/
+
+# Modelos entrenados de Rasa
+models/
+
+# Archivos de cache y logs de Rasa
+.rasa/
+results/
+
+# Caches de Python
+__pycache__/
+*.pyc
+
+# Archivo de claves de API que hemos creado
+api_keys.yml
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db

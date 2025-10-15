@@ -1,0 +1,42 @@
+version: "3.1"
+
+nlu:
+- intent: saludar
+  examples: |
+    - hola
+    - buenas
+    - buenos dias
+
+- intent: hacer_pregunta
+  examples: |
+    - ¿cuáles son las ventajas de Mojo sobre C++?
+    - dime las noticias más importantes de la semana
+    - explica la diferencia entre una API y un SDK
+    - ¿quién ganó el último mundial de fútbol?
+    - háblame sobre la historia de la inteligencia artificial
+    # Preguntas comparativas
+    - compara los pros y contras de React vs Angular
+    - ¿Qué es mejor, un coche eléctrico o uno de gasolina?
+    - Diferencias entre la Vía Láctea y Andrómeda
+
+    # Preguntas conceptuales / abstractas
+    - ¿Qué es la computación cuántica?
+    - explícame la teoría de la relatividad de Einstein de forma sencilla
+    - ¿cómo funciona el machine learning?
+
+    # Preguntas directas / de datos
+    - ¿cuál es la capital de Mongolia?
+    - ¿qué altura tiene el Teide?
+    - resumen de la trama de la película Interstellar
+
+    # Preguntas de opinión o estado actual
+    - ¿cuál es el estado actual de la exploración espacial?
+    - ¿qué se sabe sobre el último lanzamiento de SpaceX?
+    - ¿qué opinas sobre la inteligencia artificial en la educación?
+
+- intent: despedirse
+  examples: |
+    - adiós
+    - hasta luego
+    - nos vemos
+    - chao

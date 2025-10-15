@@ -1,0 +1,21 @@
+version: "3.1"
+
+stories:
+- story: happy path
+  steps:
+  - intent: saludar
+  - action: utter_saludar
+
+- story: investigation path
+  steps:
+  - intent: hacer_pregunta
+  - action: action_investigar_tema
+
+- story: full conversation path
+  steps:
+  - intent: saludar
+  - action: utter_saludar
+  - intent: hacer_pregunta
+  - action: action_investigar_tema
+  - intent: despedirse
+  - action: utter_despedirse

@@ -1,0 +1,23 @@
+version: "3.1"
+
+intents:
+  - saludar
+  - hacer_pregunta
+  - despedirse  # <-- Añadido
+
+responses:
+  utter_saludar:
+  - text: "¡Hola! Soy tu agente de investigación. ¿Qué te gustaría saber hoy?"
+  
+  utter_error:
+  - text: "Lo siento, ha ocurrido un error al procesar tu solicitud. Por favor, inténtalo de nuevo."
+
+  utter_despedirse: # <-- Añadido
+  - text: "¡Hasta luego! Si tienes más preguntas, no dudes en consultarme."
+
+actions:
+  - action_investigar_tema
+
+session_config:
+  session_expiration_time: 60
+  carry_over_slots_to_new_session: true

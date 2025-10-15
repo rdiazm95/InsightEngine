@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InsightEngine - Chat</title>
+    <style>
+        /* --- ESTILOS (CSS) --- */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        #chat-container {
+            width: 400px;
+            height: 600px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        #chat-header {
+            background-color: #1a73e8;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-size: 1.2em;
+        }
+        #chat-log {
+            flex-grow: 1;
+            padding: 15px;
+            overflow-y: auto; /* Permite el scroll */
+        }
+        .message {
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            border-radius: 18px;
+            max-width: 80%;
+            line-height: 1.4;
+            word-wrap: break-word; /* Evita que el texto se salga */
+        }
+        .user-message {
+            background-color: #1a73e8;
+            color: white;
+            align-self: flex-end;
+            margin-left: auto;
+        }
+        .bot-message {
+            background-color: #e4e6eb;
+            color: black;
+            align-self: flex-start;
+        }
+        /* Estilos adicionales para el contenido formateado */
+        .bot-message ul, .bot-message ol {
+            padding-left: 20px;
+            margin: 5px 0 0 0;
+        }
+        .bot-message li {
+            margin-bottom: 4px;
+        }
+        .bot-message b, .bot-message strong {
+            font-weight: bold;
+        }
+        .bot-message i, .bot-message em {
+            font-style: italic;
+        }
+        #chat-input-area {
+            display: flex;
+            border-top: 1px solid #ddd;
+            padding: 10px;
+        }
+        #user-input {
+            flex-grow: 1;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+            padding: 10px 15px;
+            font-size: 1em;
+            outline: none;
+        }
+        #send-btn {
+            background-color: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            margin-left: 10px;
+            font-size: 1.5em;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="chat-container">
+        <div id="chat-header">InsightEngine</div>
+        <div id="chat-log"></div>
+        <div id="chat-input-area">
+            <input type="text" id="user-input" placeholder="Escribe tu pregunta...">
+            <button id="send-btn">→</button>
+        </div>
+    </div>
+
+    <script>
+        // --- LÓGICA (JAVASCRIPT) ---
+
+        // Elementos del DOM
+        const chatLog = document.getElementById('chat-log');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        // Generamos un ID de sesión único para este usuario
+        const senderId = "user_" + Math.random().toString(36).substr(2, 9);
+
+        // --- NUESTRO MINI-TRADUCTOR DE MARKDOWN ---
+        function parseSimpleMarkdown(text) {
+            // Escapamos caracteres HTML para seguridad
+            let safeText = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            
+            // Convertir **texto** a <strong>texto</strong> (negrita)
+            let html = safeText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            
+            // Convertir *texto* a <em>texto</em> (cursiva)
+            html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+
+            // Convertir líneas que empiezan con * o - en listas
+            const lines = html.split('\n');
+            let inList = false;
+            html = lines.map(line => {
+                const trimmedLine = line.trim();
+                if (trimmedLine.startsWith('* ') || trimmedLine.startsWith('- ')) {
+                    const listItem = `<li>${trimmedLine.substring(2)}</li>`;
+                    if (!inList) {
+                        inList = true;
+                        return `<ul>${listItem}`; // Inicia una nueva lista
+                    }
+                    return listItem; // Continúa la lista existente
+                } else {
+                    if (inList) {
+                        inList = false;
+                        return `</ul>${line}`; // Cierra la lista anterior
+                    }
+                    return line;
+                }
+            }).join('<br>');
+
+            // Si la última línea era un item de lista, cerramos la etiqueta ul
+            if (inList) {
+                html += '</ul>';
+            }
+
+            return html.replace(/<br><ul>/g, '<ul>').replace(/<\/ul><br>/g, '</ul>');
+        }
+
+        // Función para añadir mensajes al chat (MODIFICADA)
+        function addMessage(text, sender) {
+            const message = document.createElement('div');
+            message.classList.add('message');
+            message.classList.add(sender === 'user' ? 'user-message' : 'bot-message');
+            
+            // Usamos nuestro propio traductor solo para los mensajes del bot
+            if (sender === 'bot') {
+                message.innerHTML = parseSimpleMarkdown(text);
+            } else {
+                message.textContent = text; // Los mensajes del usuario no necesitan traducción
+            }
+
+            chatLog.appendChild(message);
+            chatLog.scrollTop = chatLog.scrollHeight; // Auto-scroll hacia abajo
+        }
+
+        // Función para enviar el mensaje a Rasa (NO CAMBIADA)
+        async function sendMessageToRasa(messageText) {
+            try {
+                const response = await fetch('http://localhost:8888/webhooks/rest/webhook', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        sender: senderId,
+                        message: messageText
+                    })
+                });
+
+                const botResponses = await response.json();
+                botResponses.forEach(botMessage => {
+                    addMessage(botMessage.text, 'bot');
+                });
+
+            } catch (error) {
+                console.error("Error al conectar con Rasa:", error);
+                addMessage("Lo siento, no puedo conectar con el servidor en este momento.", 'bot');
+            }
+        }
+
+        // Función que se activa al enviar un mensaje (NO CAMBIADA)
+        function handleSend() {
+            const messageText = userInput.value.trim();
+            if (messageText) {
+                addMessage(messageText, 'user');
+                sendMessageToRasa(messageText);
+                userInput.value = '';
+            }
+        }
+
+        // Event Listeners para el botón y la tecla Enter (NO CAMBIADOS)
+        sendBtn.addEventListener('click', handleSend);
+        userInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                handleSend();
+            }
+        });
+
+        // Saludo inicial del bot (MODIFICADO para usar el traductor)
+        addMessage("**¡Hola!** Soy tu asistente de investigación. ¿Qué te gustaría saber hoy?", "bot");
+
+    </script>
+
+</body>
+</html>
