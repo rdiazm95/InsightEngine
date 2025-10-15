@@ -2,7 +2,7 @@
 
 **InsightEngine** es un agente conversacional avanzado construido con Rasa, capaz de responder preguntas complejas y mantener el contexto de la conversación. Utiliza una arquitectura moderna de "Agentes que usan Herramientas" para realizar búsquedas en la web en tiempo real y sintetizar la información con un Gran Modelo de Lenguaje (LLM).
 
-![Project Demo GIF](https://imgur.com/9WEyE0d) 
+![Project Demo GIF](https://i.imgur.com/9WEyE0d.gif) 
 
 ---
 
